@@ -35,6 +35,7 @@ interface GreenRoomProps {
   episodeTitle: string;
   initialRole: ParticipantRole;
   initialQuality: VideoQualityPreset;
+  demoMode?: boolean;
   onJoin: (config: GreenRoomConfig, previewStream: MediaStream | null) => void;
 }
 
@@ -42,13 +43,14 @@ export function GreenRoom({
   episodeTitle,
   initialRole,
   initialQuality,
+  demoMode = false,
   onJoin,
 }: GreenRoomProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const [displayName, setDisplayName] = useState(
-    initialRole === "host" ? "Host" : "Guest"
+    demoMode ? "Lara" : initialRole === "host" ? "Host" : "Guest"
   );
   const [role, setRole] = useState<ParticipantRole>(initialRole);
   const [usingHeadphones, setUsingHeadphones] = useState(true);
@@ -73,6 +75,12 @@ export function GreenRoom({
   }, []);
 
   useEffect(() => {
+    if (demoMode) {
+      setActualRes("3840×2160 @ 30fps");
+      setAudioLevel(0.64);
+      setMediaError(null);
+      return;
+    }
     let cancelled = false;
     let rafId = 0;
     let audioCtx: AudioContext | null = null;
@@ -176,7 +184,7 @@ export function GreenRoom({
       cancelAnimationFrame(rafId);
       audioCtx?.close().catch(() => {});
     };
-  }, [cameraDeviceId, micDeviceId, camEnabled, micEnabled, usingHeadphones, quality]);
+  }, [cameraDeviceId, micDeviceId, camEnabled, micEnabled, usingHeadphones, quality, demoMode]);
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,7 +204,11 @@ export function GreenRoom({
     );
   };
 
-  const freeGb = opfsInfo ? (opfsInfo.freeBytes / (1024 * 1024 * 1024)).toFixed(1) : null;
+  const freeGb = demoMode
+    ? "48.2"
+    : opfsInfo
+      ? (opfsInfo.freeBytes / (1024 * 1024 * 1024)).toFixed(1)
+      : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0e0f12] text-white">
@@ -225,13 +237,22 @@ export function GreenRoom({
         <div className="lg:col-span-7">
           <div className="relative aspect-video overflow-hidden rounded-2xl border border-[#272b36] bg-[#16181d] shadow-2xl">
             {camEnabled ? (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="h-full w-full scale-x-[-1] object-cover"
-              />
+              demoMode ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/demo/host-frame.jpg"
+                  alt="Host Studio Camera Preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="h-full w-full scale-x-[-1] object-cover"
+                />
+              )
             ) : (
               <div className="flex h-full flex-col items-center justify-center text-[#8b92a5]">
                 <CameraOff className="mb-2 h-10 w-10" />

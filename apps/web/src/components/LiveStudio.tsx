@@ -62,6 +62,7 @@ interface LiveStudioProps {
   initialTitle: string;
   config: GreenRoomConfig;
   initialStream: MediaStream | null;
+  demoMode?: boolean;
 }
 
 type UploadPhase = "idle" | "recording_uploading" | "finalizing_upload" | "all_uploaded";
@@ -138,6 +139,7 @@ export function LiveStudio({
   initialTitle,
   config,
   initialStream,
+  demoMode = false,
 }: LiveStudioProps) {
   const router = useRouter();
   const store = useStudioStore();
@@ -267,6 +269,42 @@ export function LiveStudio({
 
   // Attach initial local stream & register local participant
   useEffect(() => {
+    if (demoMode) {
+      setActualResolution("3840×2160 @ 30fps");
+      setConnectionMode("livekit");
+      setUploadPhase("recording_uploading");
+      store.startRecordingState("take_demo_01", Date.now() - 18 * 60 * 1000 - 42 * 1000);
+      store.upsertParticipant({
+        id: localIdRef.current,
+        name: config.displayName || "Lara",
+        role: "host",
+        isLocal: true,
+        isMuted: false,
+        isCamOff: false,
+        audioLevel: 0.68,
+        monitorVolume: 0.85,
+        uploadPercent: 97,
+        recordedBytes: 842 * 1024 * 1024,
+        isRecordingLocal: true,
+        localResolution: "4K",
+      });
+      store.upsertParticipant({
+        id: "demo_guest_tom",
+        name: "Tom",
+        role: "guest",
+        isLocal: false,
+        isMuted: false,
+        isCamOff: false,
+        audioLevel: 0.54,
+        monitorVolume: 0.9,
+        uploadPercent: 89,
+        recordedBytes: 768 * 1024 * 1024,
+        isRecordingLocal: true,
+        localResolution: "4K",
+      });
+      return;
+    }
+
     const stream = localStreamRef.current;
     if (localVideoRef.current && stream) {
       localVideoRef.current.srcObject = stream;
@@ -499,6 +537,7 @@ export function LiveStudio({
 
   // Connect to LiveKit Cloud if configured
   useEffect(() => {
+    if (demoMode) return;
     let cancelled = false;
     let room: Room | null = null;
 
@@ -1211,15 +1250,24 @@ export function LiveStudio({
                 >
                   {p.isLocal ? (
                     !p.isCamOff ? (
-                      <video
-                        ref={localVideoRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        className={`h-full w-full object-cover ${
-                          mirrorLocalVideo ? "scale-x-[-1]" : ""
-                        }`}
-                      />
+                      demoMode ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src="/demo/host-frame.jpg"
+                          alt={p.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <video
+                          ref={localVideoRef}
+                          autoPlay
+                          playsInline
+                          muted
+                          className={`h-full w-full object-cover ${
+                            mirrorLocalVideo ? "scale-x-[-1]" : ""
+                          }`}
+                        />
+                      )
                     ) : (
                       <div className="flex flex-col items-center text-[#8b92a5]">
                         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#242834] text-2xl font-semibold text-white">
@@ -1228,6 +1276,13 @@ export function LiveStudio({
                         <span className="mt-2 text-xs">Camera Off</span>
                       </div>
                     )
+                  ) : demoMode ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src="/demo/guest-frame.jpg"
+                      alt={p.name}
+                      className="h-full w-full object-cover"
+                    />
                   ) : remoteVideoTracks[p.id] ? (
                     <RemoteVideoTile
                       track={remoteVideoTracks[p.id]}

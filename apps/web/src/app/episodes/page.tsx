@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Film,
@@ -36,7 +37,9 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-export default function EpisodesHubPage() {
+function EpisodesHubContent() {
+  const searchParams = useSearchParams();
+  const demoMode = searchParams.get("demo") === "1";
   const [takes, setTakes] = useState<TakeGroup[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +55,57 @@ export default function EpisodesHubPage() {
   useEffect(() => {
     async function load() {
       setLoading(true);
+      if (demoMode) {
+        const demoTake: TakeGroup = {
+          key: "Episode no.25::take_01",
+          episodeId: "Episode no.25",
+          takeId: "take_01",
+          startedAtMs: Date.now() - 35 * 60 * 1000,
+          tracks: [
+            {
+              dirKey: "demo_host_video",
+              manifest: {
+                takeId: "take_01",
+                episodeId: "Episode no.25",
+                participantId: "host_lara",
+                participantName: "Lara (Host)",
+                trackKind: "video",
+                mimeType: "video/mp4",
+                startedAtMs: Date.now() - 35 * 60 * 1000,
+                anchorServerTs: Date.now() - 35 * 60 * 1000,
+                startOffsetMs: 0,
+                totalBytes: 1_240_000_000,
+                completedRecording: true,
+                completedUpload: true,
+                chunks: [],
+              },
+            },
+            {
+              dirKey: "demo_guest_video",
+              manifest: {
+                takeId: "take_01",
+                episodeId: "Episode no.25",
+                participantId: "guest_tom",
+                participantName: "Tom (Guest)",
+                trackKind: "video",
+                mimeType: "video/mp4",
+                startedAtMs: Date.now() - 35 * 60 * 1000,
+                anchorServerTs: Date.now() - 35 * 60 * 1000,
+                startOffsetMs: 14,
+                totalBytes: 1_180_000_000,
+                completedRecording: true,
+                completedUpload: true,
+                chunks: [],
+              },
+            },
+          ],
+        };
+        setTakes([demoTake]);
+        setSelectedKey(demoTake.key);
+        setLoading(false);
+        return;
+      }
+
       const store = new OpfsChunkStore();
       const all = await store.listAllRecordings();
       const map = new Map<string, TakeGroup>();
@@ -80,7 +134,7 @@ export default function EpisodesHubPage() {
       setLoading(false);
     }
     load();
-  }, []);
+  }, [demoMode]);
 
   const selectedTake = useMemo(
     () => takes.find((t) => t.key === selectedKey) ?? null,
@@ -343,6 +397,22 @@ export default function EpisodesHubPage() {
                             controls
                             className="h-full w-full object-cover"
                           />
+                        ) : demoMode ? (
+                          <>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={
+                                t.dirKey.includes("host")
+                                  ? "/demo/host-frame.jpg"
+                                  : "/demo/guest-frame.jpg"
+                              }
+                              alt={t.manifest.participantName}
+                              className="h-full w-full object-cover"
+                            />
+                            <div className="absolute bottom-2.5 left-2.5 rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
+                              {t.manifest.participantName} • 4K
+                            </div>
+                          </>
                         ) : (
                           <div className="p-4 text-center">
                             <p className="text-xs font-semibold text-white">
@@ -508,5 +578,19 @@ export default function EpisodesHubPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function EpisodesHubPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#0e0f12] text-xs text-[#8b92a5]">
+          Loading Episode Hub...
+        </div>
+      }
+    >
+      <EpisodesHubContent />
+    </Suspense>
   );
 }

@@ -13,6 +13,7 @@ function StudioRoomContent({ roomCode }: { roomCode: string }) {
   const searchParams = useSearchParams();
 
   const initialTitle = searchParams.get("title") ?? "Episode no.25";
+  const demoMode = searchParams.get("demo") === "1";
   const parsedRole = ParticipantRoleSchema.safeParse(searchParams.get("role"));
   const initialRole = parsedRole.success ? parsedRole.data : "host";
   const parsedQuality = VideoQualityPresetSchema.safeParse(
@@ -29,6 +30,7 @@ function StudioRoomContent({ roomCode }: { roomCode: string }) {
         episodeTitle={initialTitle}
         initialRole={initialRole}
         initialQuality={initialQuality}
+        demoMode={demoMode}
         onJoin={(cfg, stream) => {
           setPreviewStream(stream);
           setJoinedConfig(cfg);
@@ -43,6 +45,7 @@ function StudioRoomContent({ roomCode }: { roomCode: string }) {
       initialTitle={initialTitle}
       config={joinedConfig}
       initialStream={previewStream}
+      demoMode={demoMode}
     />
   );
 }
